@@ -1,6 +1,6 @@
 # VyaparOS Nepal — Deployment Status Report
 
-**Date:** 30 Nov 2026 · **Build:** `v1.0.0` · **Commit:** `927230b` (branch `main`)
+**Date:** 30 Nov 2026 · **Build:** `v1.0.0` · **Branch:** `main` (see `git log` for the exact commit)
 
 ---
 
