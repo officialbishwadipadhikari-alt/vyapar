@@ -84,6 +84,7 @@ offline shell service worker, standalone / window-controls-overlay launch).
 - [Offline Sync & Conflict Resolution](docs/OFFLINE_SYNC.md)
 - [Docker & Production Deployment](docs/DEPLOYMENT.md)
 - [Supabase Hosting & Deploy Runbook](DEPLOY_SUPABASE.md)
+- [Get started: GitHub + Render + install on your phone](GET_STARTED_DEPLOY.md)
 - [Install on your phone (PWA)](INSTALL_ON_MOBILE.md)
 - [OS Shell & Desktop Layer](OS_SHELL.md)
 - [End-User Guide (EN / नेपाली)](docs/USER_GUIDE.md)
