@@ -79,10 +79,21 @@ export async function buildApp() {
   await app.register(helmet, {
     contentSecurityPolicy: isProd
       ? {
+          // The compiled SPAs are served from this same origin, so the policy has to
+          // allow Vite's inlined boot script/styles, the PWA service worker, OSM tiles
+          // and Supabase-hosted assets — while still blocking framing and objects.
           directives: {
             defaultSrc: ["'self'"],
+            scriptSrc: ["'self'", "'unsafe-inline'"],
+            styleSrc: ["'self'", "'unsafe-inline'"],
+            imgSrc: ["'self'", "data:", "blob:", "https://tile.openstreetmap.org", "https://*.tile.openstreetmap.org", "https://*.supabase.co"],
+            connectSrc: ["'self'", "https://*.supabase.co", "https://tile.openstreetmap.org"],
+            fontSrc: ["'self'", "data:"],
+            workerSrc: ["'self'", "blob:"],
+            manifestSrc: ["'self'"],
             frameAncestors: ["'none'"],
             objectSrc: ["'none'"],
+            upgradeInsecureRequests: [],
           },
         }
       : false,
