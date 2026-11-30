@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>VyaparOS — Start Here (get it on your phone)</title>
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 28px 18px 64px;
+    font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    color: #0f172a; background: #f6f8fb;
+  }
+  .wrap { max-width: 760px; margin: 0 auto; }
+  h1 { font-size: 26px; margin: 0 0 6px; }
+  .sub { color: #5b6b82; margin: 0 0 22px; }
+  .callout {
+    background: #fff7e6; border: 1px solid #f6d48b; border-radius: 14px;
+    padding: 14px 16px; margin: 0 0 24px; font-size: 15px;
+  }
+  .callout b { color: #92400e; }
+  .step {
+    background: #fff; border: 1px solid #e2e8f0; border-radius: 16px;
+    padding: 18px 18px 8px; margin: 0 0 16px; box-shadow: 0 1px 2px rgba(15,23,42,.04);
+  }
+  .step h2 { font-size: 17px; margin: 0 0 10px; display: flex; align-items: center; gap: 10px; }
+  .num {
+    flex: 0 0 28px; width: 28px; height: 28px; border-radius: 50%;
+    background: #0f4c81; color: #fff; font-size: 14px; font-weight: 700;
+    display: grid; place-items: center;
+  }
+  ol, ul { margin: 0 0 12px; padding-left: 22px; }
+  li { margin: 4px 0; }
+  code, pre {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13.5px;
+  }
+  code { background: #eef2f7; padding: 1px 6px; border-radius: 6px; }
+  pre {
+    background: #0b1220; color: #d7e3f4; padding: 14px 16px; border-radius: 12px;
+    overflow-x: auto; margin: 0 0 12px;
+  }
+  a { color: #0b62c4; }
+  .tag {
+    display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: .02em;
+    background: #e6f2ff; color: #0b4a8f; padding: 2px 8px; border-radius: 999px; margin-left: 6px;
+  }
+  .warn { color: #b42318; font-weight: 600; }
+  table { width: 100%; border-collapse: collapse; margin: 0 0 12px; font-size: 14.5px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #e8edf4; vertical-align: top; }
+  th { color: #5b6b82; font-weight: 600; }
+  .foot { color: #6b7c92; font-size: 13.5px; margin-top: 24px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>Get VyaparOS on your phone</h1>
+  <p class="sub">Three small steps for you, then I take over. About 10 minutes, no payment, no card.</p>
+
+  <div class="callout">
+    <b>That URL you searched — <code>https://&lt;service&gt;.onrender.com/app/seller/</code> — does not exist yet.</b>
+    The angle brackets mean “your own name goes here”. Render gives you a real address <em>after</em> you create
+    the service (it will look like <code>https://vyaparos-8f3k.onrender.com/app/seller/</code>).
+    Right now the only thing live on the internet is your <b>Supabase database</b>; the app itself still needs
+    a place to run, and that place needs the code — which is what steps 1–3 are for.
+  </div>
+
+  <div class="step">
+    <h2><span class="num">1</span> Create a GitHub account <span class="tag">2 min</span></h2>
+    <ol>
+      <li>Open <a href="https://github.com/signup" target="_blank" rel="noreferrer">github.com/signup</a></li>
+      <li>Email → password → username (e.g. <code>ram-sharma-np</code>) → verify the code they email you</li>
+      <li>Pick the <b>Free</b> plan</li>
+    </ol>
+  </div>
+
+  <div class="step">
+    <h2><span class="num">2</span> Create one empty repository <span class="tag">1 min</span></h2>
+    <ol>
+      <li>Top-right <b>+</b> → <b>New repository</b></li>
+      <li>Name: <code>vyaparos-nepal</code></li>
+      <li>Visibility: <b>Private</b></li>
+      <li><span class="warn">Leave everything else unticked</span> (no README, no .gitignore, no licence) → <b>Create repository</b></li>
+    </ol>
+  </div>
+
+  <div class="step">
+    <h2><span class="num">3</span> Create a token so I can upload the code <span class="tag">2 min</span></h2>
+    <ol>
+      <li>Click your avatar → <b>Settings</b></li>
+      <li>Left sidebar, bottom → <b>Developer settings</b></li>
+      <li><b>Personal access tokens</b> → <b>Fine-grained tokens</b> → <b>Generate new token</b></li>
+      <li>Token name: <code>vyaparos-deploy</code> · Expiration: <b>7 days</b></li>
+      <li>Repository access: <b>Only select repositories</b> → <code>vyaparos-nepal</code></li>
+      <li>Permissions → Repository permissions → <b>Contents: Read and write</b></li>
+      <li><b>Generate token</b> → copy the <code>github_pat_…</code> text</li>
+    </ol>
+    <p style="font-size:14.5px;color:#5b6b82;margin:0 0 12px">
+      This key opens exactly one repo, for 7 days, and nothing else. Revoke it right after — or ask me and I'll remind you.
+    </p>
+  </div>
+
+  <div class="step">
+    <h2><span class="num">4</span> Send me three lines</h2>
+    <pre>username: your-github-username
+repo:     vyaparos-nepal
+token:    github_pat_xxxxxxxxxxxx</pre>
+    <p style="margin:0 0 12px">I push all 187 files, then confirm the commit. I never need your password.</p>
+  </div>
+
+  <div class="step">
+    <h2><span class="num">5</span> Create the Render service <span class="tag">4 min</span></h2>
+    <ol>
+      <li><a href="https://render.com" target="_blank" rel="noreferrer">render.com</a> → <b>Get Started</b> → <b>GitHub</b> → allow access to <code>vyaparos-nepal</code></li>
+      <li>Dashboard → <b>New +</b> → <b>Blueprint</b> → choose <code>vyaparos-nepal</code> → <b>Apply</b></li>
+      <li>Open the service → <b>Environment</b> → add the five values from the file
+          <code>render-env-values.txt</code> in this workspace (one key per row)</li>
+      <li><b>Manual Deploy → Deploy latest commit</b> · first build ≈ 5 min</li>
+    </ol>
+    <p style="margin:0 0 12px">When it turns green you get your real address:</p>
+    <table>
+      <tr><th>Address</th><th>What it is</th></tr>
+      <tr><td><code>/</code></td><td>hub page</td></tr>
+      <tr><td><code>/app/seller/</code></td><td><b>Shopkeeper app</b> (POS, Khata, accounting)</td></tr>
+      <tr><td><code>/app/customer/</code></td><td><b>Customer app</b> (marketplace)</td></tr>
+    </table>
+  </div>
+
+  <div class="step">
+    <h2><span class="num">6</span> Install on the phone <span class="tag">30 sec</span></h2>
+    <ul>
+      <li><b>Android:</b> open your Render address + <code>/app/seller/</code> → <b>⋮</b> → <b>Install app</b></li>
+      <li><b>iPhone:</b> open it in <b>Safari</b> → <b>Share</b> → <b>Add to Home Screen</b></li>
+    </ul>
+    <pre>owner:   ram@himalayankirana.com.np
+password: Vyapar@2083</pre>
+    <p style="margin:0 0 12px">Installed, it opens in its own window, keeps working offline, and syncs to your Supabase data.</p>
+  </div>
+
+  <p class="foot">
+    Stuck anywhere? Tell me the number of the step and what you see on screen — I'll walk you through it.
+    Full technical versions of this are in <code>GET_STARTED_DEPLOY.md</code> and <code>INSTALL_ON_MOBILE.md</code>.
+  </p>
+
+</div>
+</body>
+</html>
