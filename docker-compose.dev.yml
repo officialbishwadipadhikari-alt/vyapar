@@ -1,0 +1,45 @@
+# Local self-contained PostgreSQL 17 override for offline/local Docker testing:
+# Usage: docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: vyaparos-dev-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: vyapar_dev
+      POSTGRES_PASSWORD: vyapar_dev_local_only
+      POSTGRES_DB: vyaparos_dev
+    ports:
+      - "127.0.0.1:54329:5432"
+    volumes:
+      - vyaparos_dev_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vyapar_dev -d vyaparos_dev"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - vyaparos_internal
+
+  api:
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NODE_ENV: development
+      DATABASE_URL: postgresql://vyapar_dev:vyapar_dev_local_only@postgres:5432/vyaparos_dev?schema=public
+      DIRECT_URL: postgresql://vyapar_dev:vyapar_dev_local_only@postgres:5432/vyaparos_dev?schema=public
+      OTP_DELIVERY: console
+
+  worker:
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NODE_ENV: development
+      DATABASE_URL: postgresql://vyapar_dev:vyapar_dev_local_only@postgres:5432/vyaparos_dev?schema=public
+      DIRECT_URL: postgresql://vyapar_dev:vyapar_dev_local_only@postgres:5432/vyaparos_dev?schema=public
+
+volumes:
+  vyaparos_dev_pgdata:

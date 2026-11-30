@@ -1,0 +1,41 @@
+# Netlify — publishes both VyaparOS websites from one build.
+#   https://<site>.netlify.app/               → hub
+#   https://<site>.netlify.app/app/seller/    → Shopkeeper Website
+#   https://<site>.netlify.app/app/customer/  → Customer Website
+# Set VITE_API_BASE_URL in Site settings → Environment variables.
+
+[build]
+  command = "pnpm install --frozen-lockfile && pnpm --filter \"./packages/**\" build && pnpm --filter @vyaparos/web build:static"
+  publish = "apps/web/static-sites"
+
+[build.environment]
+  NODE_VERSION = "20"
+  NPM_FLAGS = "--version"
+
+# Hash routing keeps deep links working; these rewrites are a safety net.
+[[redirects]]
+  from = "/app/seller/*"
+  to = "/app/seller/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/app/customer/*"
+  to = "/app/customer/index.html"
+  status = 200
+
+# Hashed Vite assets are immutable; HTML + manifests must revalidate.
+[[headers]]
+  for = "/app/*/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/app/*/index.html"
+  [headers.values]
+    Cache-Control = "public, max-age=60, must-revalidate"
+
+[[headers]]
+  for = "/app/*/*.webmanifest"
+  [headers.values]
+    Cache-Control = "public, max-age=60, must-revalidate"
+    Content-Type = "application/manifest+json"

@@ -1,0 +1,83 @@
+name: VyaparOS Nepal Production CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: vyapar_ci
+          POSTGRES_PASSWORD: vyapar_ci_password
+          POSTGRES_DB: vyaparos_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U vyapar_ci -d vyaparos_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      NODE_ENV: test
+      DATABASE_URL: postgresql://vyapar_ci:vyapar_ci_password@127.0.0.1:5432/vyaparos_ci?schema=public
+      DIRECT_URL: postgresql://vyapar_ci:vyapar_ci_password@127.0.0.1:5432/vyaparos_ci?schema=public
+      JWT_ACCESS_SECRET: ci-only-ephemeral-access-secret-minimum-32-characters-long
+      JWT_REFRESH_SECRET: ci-only-ephemeral-refresh-secret-minimum-32-characters-long
+      OTP_HMAC_SECRET: ci-only-ephemeral-otp-hmac-secret-minimum-32-characters-long
+      OTP_DELIVERY: console
+      ALLOW_DEMO_SEED: "true"
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+
+      - name: Install workspace dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Initialize CI PostgreSQL roles for RLS lockdown migration
+        run: |
+          PGPASSWORD=vyapar_ci_password psql -h 127.0.0.1 -U vyapar_ci -d vyaparos_ci -c "
+            DO \$\$ BEGIN
+              IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'anon') THEN CREATE ROLE anon NOLOGIN; END IF;
+              IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'authenticated') THEN CREATE ROLE authenticated NOLOGIN; END IF;
+            END \$\$;
+          "
+
+      - name: Generate Prisma Client & Apply Production Migrations
+        run: |
+          pnpm db:generate
+          pnpm db:migrate
+
+      - name: Seed CI Database
+        run: pnpm db:seed
+
+      - name: Typecheck All Packages
+        run: pnpm typecheck
+
+      - name: Run Integration, Security, Concurrency & Accounting Test Suites
+        run: pnpm test
+
+      - name: Verify Backup & Isolated-Schema Restore Drill
+        run: |
+          BACKUP_PATH=$(node infrastructure/scripts/db-backup-verify.mjs backup | tail -n 1 | python3 -c "import sys,json; print(json.load(sys.stdin)['outPath'])")
+          node infrastructure/scripts/db-backup-verify.mjs verify "$BACKUP_PATH"
+
+      - name: Build Production Web & API Artifacts
+        run: pnpm build

@@ -1,0 +1,38 @@
+# Dependencies & package caches
+node_modules/
+.pnpm-store/
+
+# Build outputs
+dist/
+build/
+out/
+coverage/
+apps/web/dist-customer/
+apps/web/dist-seller/
+apps/web/static-sites/
+*.tsbuildinfo
+.turbo/
+.vite/
+
+# Environment & secrets (NEVER commit real secrets)
+.env
+.env.*
+!.env.example
+*.secret
+*.pem
+*.key
+
+# Local SQLite artifacts & database backups
+*.db
+*.db-journal
+*.sqlite
+*.sqlite3
+backups/
+*.sql.gz
+*.dump
+
+# Logs & OS artifacts
+logs/
+*.log
+.DS_Store
+Thumbs.db

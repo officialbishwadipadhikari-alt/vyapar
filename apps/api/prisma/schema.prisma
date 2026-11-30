@@ -1,0 +1,1372 @@
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["relationJoins"]
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// ============================================================================
+// 1. IDENTITY, SESSIONS & RBAC
+// ============================================================================
+
+model User {
+  id                  String         @id @default(cuid())
+  email               String         @unique
+  phone               String         @unique
+  passwordHash        String
+  fullName            String
+  avatarUrl           String?
+  isSuperAdmin        Boolean        @default(false)
+  twoFactorEnabled    Boolean        @default(false)
+  isEmailVerified     Boolean        @default(false)
+  mustChangePassword  Boolean        @default(false)
+  failedLoginAttempts Int            @default(0)
+  lockedUntil         DateTime?
+  isVerified          Boolean        @default(true)
+  isActive            Boolean        @default(true)
+  preferredLocale     String         @default("en")
+  createdAt           DateTime       @default(now())
+  updatedAt           DateTime       @updatedAt
+
+  sessions            Session[]
+  refreshTokens       RefreshToken[]
+  memberships         Membership[]
+  auditLogs           AuditLog[]
+}
+
+model Session {
+  id            String         @id @default(cuid())
+  userId        String
+  deviceName    String         @default("Web Browser")
+  ipAddress     String?
+  userAgent     String?
+  isValid       Boolean        @default(true)
+  lastActiveAt  DateTime       @default(now())
+  createdAt     DateTime       @default(now())
+
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  refreshTokens RefreshToken[]
+
+  @@index([userId, isValid])
+}
+
+model RefreshToken {
+  id                  String    @id @default(cuid())
+  sessionId           String
+  userId              String
+  tokenHash           String    @unique
+  expiresAt           DateTime
+  revokedAt           DateTime?
+  replacedByTokenHash String?
+  createdAt           DateTime  @default(now())
+
+  session             Session   @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  user                User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Role {
+  id              String           @id @default(cuid())
+  organizationId  String?
+  code            String
+  name            String
+  description     String?
+  isSystem        Boolean          @default(false)
+  createdAt       DateTime         @default(now())
+
+  organization    Organization?    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  rolePermissions RolePermission[]
+
+  @@unique([organizationId, code])
+}
+
+model Permission {
+  id              String           @id @default(cuid())
+  code            String           @unique
+  module          String
+  description     String?
+
+  rolePermissions RolePermission[]
+}
+
+model RolePermission {
+  id           String     @id @default(cuid())
+  roleId       String
+  permissionId String
+
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@unique([roleId, permissionId])
+}
+
+// ============================================================================
+// 2. ORGANIZATION, BRANCHES, SETTINGS & SAAS SUBSCRIPTIONS
+// ============================================================================
+
+model Organization {
+  id              String            @id @default(cuid())
+  name            String
+  nameNe          String?
+  slug            String            @unique
+  businessType    String            @default("KIRANA_SUPERMARKET")
+  panNumber       String?
+  vatNumber       String?
+  vatRegistered   Boolean           @default(true)
+  irdCbmsEnabled  Boolean           @default(false)
+  phone           String?
+  email           String?
+  address         String?
+  city            String            @default("Bhadrapur")
+  province        String            @default("Koshi Province")
+  currency        String            @default("NPR")
+  fiscalYearCode  String            @default("2083/84")
+  isSuspended     Boolean           @default(false)
+  featureFlagsJson String           @default("{}")
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  branches        Branch[]
+  warehouses      Warehouse[]
+  settings        BusinessSetting?
+  memberships     Membership[]
+  roles           Role[]
+  subscriptions   Subscription[]
+  integrations    Integration[]
+  categories      Category[]
+  brands          Brand[]
+  units           Unit[]
+  products        Product[]
+  stocks          Stock[]
+  customers       Customer[]
+  suppliers       Supplier[]
+  parties         Party[]
+  invoices        Invoice[]
+  purchaseOrders  PurchaseOrder[]
+  purchaseInvoices PurchaseInvoice[]
+  accounts        Account[]
+  journalEntries  JournalEntry[]
+  expenses        Expense[]
+  cheques         Cheque[]
+  cashSessions    CashSession[]
+  pickupOrders    PickupOrder[]
+  licenses        License[]
+  documents       Document[]
+  reviews         Review[]
+  notifications   Notification[]
+  auditLogs       AuditLog[]
+  syncOperations  SyncOperation[]
+}
+
+model Branch {
+  id                String         @id @default(cuid())
+  organizationId    String
+  name              String
+  nameNe            String?
+  code              String
+  city              String
+  address           String?
+  phone             String?
+  latitude          Float?
+  longitude         Float?
+  deliveryRadiusKm  Float          @default(10)
+  deliveryAvailable Boolean        @default(true)
+  pickupAvailable   Boolean        @default(true)
+  isMain            Boolean        @default(false)
+  isActive          Boolean        @default(true)
+  createdAt         DateTime       @default(now())
+
+  organization    Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  warehouses      Warehouse[]
+  memberships     Membership[]
+  stocks          Stock[]
+  invoices        Invoice[]
+  cashSessions    CashSession[]
+  expenses        Expense[]
+  pickupOrders    PickupOrder[]
+
+  @@unique([organizationId, code])
+  @@index([organizationId])
+}
+
+model Warehouse {
+  id              String       @id @default(cuid())
+  organizationId  String
+  branchId        String
+  name            String
+  code            String
+  isDefault       Boolean      @default(true)
+
+  organization    Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  branch          Branch       @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  stocks          Stock[]
+
+  @@unique([organizationId, code])
+}
+
+model BusinessSetting {
+  id                             String       @id @default(cuid())
+  organizationId                 String       @unique
+  invoicePrefix                  String       @default("INV-2083")
+  purchasePrefix                 String       @default("PUR-2083")
+  nextInvoiceSeq                 Int          @default(1001)
+  nextPurchaseSeq                Int          @default(501)
+  nextJournalSeq                 Int          @default(2001)
+  taxInclusiveDefault            Boolean      @default(true)
+  defaultVatRateBps              Int          @default(1300)
+  loyaltyPointsPerHundredRupees  Int          @default(1)
+  lowStockAlertEnabled           Boolean      @default(true)
+  whatsappRemindersEnabled       Boolean      @default(true)
+  soundboxEnabled                Boolean      @default(true)
+  receiptFooterMessage           String       @default("धन्यवाद! फेरि आउनुहोला — Thank you for shopping with us!")
+
+  organization                   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+}
+
+model Membership {
+  id                    String       @id @default(cuid())
+  userId                String
+  organizationId        String
+  branchId              String?
+  role                  String       @default("CASHIER")
+  customPermissionsJson String?
+  isActive              Boolean      @default(true)
+  joinedAt              DateTime     @default(now())
+
+  user                  User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organization          Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  branch                Branch?      @relation(fields: [branchId], references: [id], onDelete: SetNull)
+
+  @@unique([userId, organizationId])
+  @@index([organizationId])
+}
+
+model Subscription {
+  id                 String       @id @default(cuid())
+  organizationId     String
+  tier               String       @default("GROWTH")
+  status             String       @default("ACTIVE")
+  billingCycle       String       @default("ANNUAL")
+  maxUsers           Int          @default(15)
+  maxBranches        Int          @default(3)
+  maxProducts        Int          @default(10000)
+  maxMonthlyInvoices Int          @default(15000)
+  storageMb          Int          @default(10240)
+  advancedReporting  Boolean      @default(true)
+  apiAccess          Boolean      @default(true)
+  amountPaidPaisa    BigInt       @default(0)
+  startDate          DateTime     @default(now())
+  endDate            DateTime
+  gracePeriodEndsAt  DateTime?
+  createdAt          DateTime     @default(now())
+
+  organization       Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, status])
+}
+
+model Integration {
+  id              String       @id @default(cuid())
+  organizationId  String
+  provider        String       // ESEWA, KHALTI, FONEPAY, CONNECT_IPS, IRD_CBMS, SPARROW_SMS
+  category        String       // PAYMENT, TAX, NOTIFICATION
+  mode            String       @default("SANDBOX")
+  isEnabled       Boolean      @default(true)
+  configJson      String       @default("{}")
+  lastVerifiedAt  DateTime?
+  updatedAt       DateTime     @updatedAt
+
+  organization    Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, provider])
+}
+
+// ============================================================================
+// 3. PRODUCTS & INVENTORY
+// ============================================================================
+
+model Category {
+  id              String       @id @default(cuid())
+  organizationId  String
+  name            String
+  nameNe          String?
+  description     String?
+
+  organization    Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  products        Product[]
+
+  @@unique([organizationId, name])
+}
+
+model Brand {
+  id              String       @id @default(cuid())
+  organizationId  String
+  name            String
+
+  organization    Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  products        Product[]
+
+  @@unique([organizationId, name])
+}
+
+model Unit {
+  id                  String       @id @default(cuid())
+  organizationId      String
+  name                String
+  symbol              String
+  baseMultiplierMilli Int          @default(1000)
+
+  organization        Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  products            Product[]
+
+  @@unique([organizationId, symbol])
+}
+
+model Product {
+  id                    String           @id @default(cuid())
+  organizationId        String
+  categoryId            String
+  brandId               String?
+  unitId                String
+  name                  String
+  nameNe                String?
+  sku                   String
+  barcode               String?
+  imageUrl              String?
+  purchasePricePaisa    BigInt           @default(0)
+  sellingPricePaisa     BigInt           @default(0)
+  wholesalePricePaisa   BigInt           @default(0)
+  wholesaleMinQtyMilli  Int              @default(5000)
+  minStockMilli         Int              @default(5000)
+  maxStockMilli         Int              @default(500000)
+  weightGrams           Int              @default(1000)
+  taxMode               String           @default("VAT_13_INCLUSIVE")
+  costingMethod         String           @default("WEIGHTED_AVERAGE")
+  isFavorite            Boolean          @default(false)
+  isActive              Boolean          @default(true)
+  createdAt             DateTime         @default(now())
+  updatedAt             DateTime         @updatedAt
+
+  organization          Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  category              Category         @relation(fields: [categoryId], references: [id])
+  brand                 Brand?           @relation(fields: [brandId], references: [id])
+  unit                  Unit             @relation(fields: [unitId], references: [id])
+  variants              ProductVariant[]
+  barcodes              Barcode[]
+  tierPrices            ProductPrice[]
+  stocks                Stock[]
+  batches               StockBatch[]
+  movements             StockMovement[]
+  invoiceItems          InvoiceItem[]
+
+  @@unique([organizationId, sku])
+  @@index([organizationId, barcode])
+}
+
+model ProductVariant {
+  id                 String  @id @default(cuid())
+  productId          String
+  name               String
+  sku                String
+  barcode            String?
+  purchasePricePaisa BigInt  @default(0)
+  sellingPricePaisa  BigInt  @default(0)
+  weightGrams        Int     @default(1000)
+
+  product            Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+}
+
+model Barcode {
+  id             String  @id @default(cuid())
+  organizationId String
+  productId      String
+  code           String
+  isPrimary      Boolean @default(true)
+
+  product        Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, code])
+}
+
+model ProductPrice {
+  id            String  @id @default(cuid())
+  productId     String
+  customerGroup String  @default("WHOLESALE")
+  minQtyMilli   Int     @default(5000)
+  pricePaisa    BigInt
+
+  product       Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+}
+
+model Stock {
+  id               String       @id @default(cuid())
+  organizationId   String
+  branchId         String
+  warehouseId      String?
+  productId        String
+  qtyMilli         Int          @default(0)
+  reservedQtyMilli Int          @default(0)
+  avgCostPaisa     BigInt       @default(0)
+  updatedAt        DateTime     @updatedAt
+
+  organization     Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  branch           Branch       @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  warehouse        Warehouse?   @relation(fields: [warehouseId], references: [id])
+  product          Product      @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([branchId, productId])
+  @@index([organizationId, branchId])
+}
+
+model StockBatch {
+  id             String    @id @default(cuid())
+  organizationId String
+  branchId       String
+  productId      String
+  batchNumber    String
+  lotNumber      String?
+  mfgDate        DateTime?
+  expiryDate     DateTime?
+  qtyMilli       Int       @default(0)
+  costPricePaisa BigInt    @default(0)
+  createdAt      DateTime  @default(now())
+
+  product        Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, expiryDate])
+}
+
+model StockMovement {
+  id                String   @id @default(cuid())
+  organizationId    String
+  branchId          String
+  productId         String
+  batchId           String?
+  movementType      String   // OPENING, SALE, PURCHASE, RETURN, ADJUSTMENT, DAMAGE, EXPIRY, TRANSFER_OUT, TRANSFER_IN, SACK_SPLIT_OUT, SACK_SPLIT_IN
+  qtyChangeMilli    Int
+  balanceAfterMilli Int
+  unitCostPaisa     BigInt   @default(0)
+  sourceType        String
+  sourceId          String?
+  reference         String?
+  notes             String?
+  createdById       String?
+  createdAt         DateTime @default(now())
+
+  product           Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, branchId, createdAt])
+}
+
+model StockAdjustment {
+  id             String   @id @default(cuid())
+  organizationId String
+  branchId       String
+  productId      String
+  reason         String   // COUNT_CORRECTION, DAMAGED, EXPIRED, SHRINKAGE
+  qtyChangeMilli Int
+  lossValuePaisa BigInt   @default(0)
+  notes          String?
+  createdById    String?
+  createdAt      DateTime @default(now())
+
+  @@index([organizationId, branchId])
+}
+
+model StockTransfer {
+  id             String   @id @default(cuid())
+  organizationId String
+  fromBranchId   String
+  toBranchId     String
+  productId      String
+  qtyMilli       Int
+  status         String   @default("COMPLETED")
+  reference      String
+  notes          String?
+  createdById    String?
+  createdAt      DateTime @default(now())
+
+  @@index([organizationId])
+}
+
+model StockReservation {
+  id             String    @id @default(cuid())
+  organizationId String
+  branchId       String
+  productId      String
+  orderId        String
+  qtyMilli       Int
+  status         String    @default("ACTIVE")
+  expiresAt      DateTime?
+  createdAt      DateTime  @default(now())
+
+  @@index([organizationId, orderId])
+}
+
+// ============================================================================
+// 4. CUSTOMERS, SUPPLIERS & DIGITAL KHATA
+// ============================================================================
+
+model Customer {
+  id                  String       @id @default(cuid())
+  organizationId      String
+  branchId            String?
+  name                String
+  nameNe              String?
+  phone               String
+  email               String?
+  panNumber           String?
+  address             String?
+  customerGroup       String       @default("RETAIL") // RETAIL, WHOLESALE, VIP, STAFF
+  creditLimitPaisa    BigInt       @default(5000000)  // Default Rs. 50,000
+  currentBalancePaisa BigInt       @default(0)        // Positive = Customer owes business
+  loyaltyPoints       Int          @default(0)
+  dateOfBirth         DateTime?
+  notes               String?
+  isActive            Boolean      @default(true)
+  createdAt           DateTime     @default(now())
+
+  organization        Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  party               Party?
+  invoices            Invoice[]
+  reviews             Review[]
+
+  @@unique([organizationId, email])
+  @@index([organizationId, phone])
+}
+
+model Supplier {
+  id                  String            @id @default(cuid())
+  organizationId      String
+  name                String
+  nameNe              String?
+  contactPerson       String?
+  phone               String
+  email               String?
+  panNumber           String?
+  category            String            @default("FMCG_DISTRIBUTOR")
+  address             String?
+  currentPayablePaisa BigInt            @default(0) // Positive = Business owes supplier
+  rating              Int               @default(5)
+  notes               String?
+  isActive            Boolean           @default(true)
+  createdAt           DateTime          @default(now())
+
+  organization        Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  party               Party?
+  purchaseOrders      PurchaseOrder[]
+  purchaseInvoices    PurchaseInvoice[]
+
+  @@index([organizationId])
+}
+
+model Party {
+  id                  String        @id @default(cuid())
+  organizationId      String
+  partyType           String        // CUSTOMER | SUPPLIER
+  customerId          String?       @unique
+  supplierId          String?       @unique
+  name                String
+  phone               String?
+  openingBalancePaisa BigInt        @default(0)
+  currentBalancePaisa BigInt        @default(0) // Positive = Receivable from Customer OR Payable to Supplier
+  createdAt           DateTime      @default(now())
+
+  organization        Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  customer            Customer?     @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  supplier            Supplier?     @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  ledgerEntries       LedgerEntry[]
+  creditLimit         CreditLimit?
+
+  @@index([organizationId, partyType])
+}
+
+model LedgerEntry {
+  id                  String    @id @default(cuid())
+  organizationId      String
+  branchId            String?
+  partyId             String
+  entryType           String    // OPENING, CREDIT_SALE, PAYMENT_RECEIVED, CREDIT_PURCHASE, PAYMENT_SENT, DEBIT_NOTE, CREDIT_NOTE
+  debitPaisa          BigInt    @default(0)
+  creditPaisa         BigInt    @default(0)
+  runningBalancePaisa BigInt    @default(0)
+  dueDate             DateTime?
+  referenceType       String?
+  referenceId         String?
+  referenceNumber     String?
+  narration           String
+  journalEntryId      String?
+  createdById         String?
+  createdAt           DateTime  @default(now())
+
+  party               Party     @relation(fields: [partyId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, partyId, createdAt])
+}
+
+model CreditLimit {
+  id                String @id @default(cuid())
+  organizationId    String
+  partyId           String @unique
+  limitPaisa        BigInt @default(5000000)
+  dueDays           Int    @default(30)
+  alertThresholdBps Int    @default(8000)
+
+  party             Party  @relation(fields: [partyId], references: [id], onDelete: Cascade)
+}
+
+// ============================================================================
+// 5. SALES, POS, INVOICES, PAYMENTS & RETURNS
+// ============================================================================
+
+model Invoice {
+  id                 String              @id @default(cuid())
+  organizationId     String
+  branchId           String
+  invoiceNumber      String
+  fiscalYearCode     String              @default("2083/84")
+  customerId         String?
+  customerName       String              @default("Walk-in Customer")
+  customerPan        String?
+  isWholesale        Boolean             @default(false)
+  status             String              @default("PAID") // PAID, PARTIAL, CREDIT, REVERSED
+  grossSubtotalPaisa BigInt              @default(0)
+  discountTotalPaisa BigInt              @default(0)
+  taxableAmountPaisa BigInt              @default(0)
+  exemptAmountPaisa  BigInt              @default(0)
+  vatAmountPaisa     BigInt              @default(0)
+  grandTotalPaisa    BigInt              @default(0)
+  paidAmountPaisa    BigInt              @default(0)
+  dueAmountPaisa     BigInt              @default(0)
+  cogsTotalPaisa     BigInt              @default(0)
+  printCount         Int                 @default(0)
+  irdSynced          Boolean             @default(false)
+  notes              String?
+  clientOperationId  String?
+  journalEntryId     String?
+  createdById        String?
+  createdAt          DateTime            @default(now())
+
+  organization       Organization        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  branch             Branch              @relation(fields: [branchId], references: [id])
+  customer           Customer?           @relation(fields: [customerId], references: [id])
+  items              InvoiceItem[]
+  taxes              InvoiceTax[]
+  payments           Payment[]
+  allocations        PaymentAllocation[]
+  returns            SalesReturn[]
+
+  @@unique([organizationId, invoiceNumber])
+  @@unique([organizationId, clientOperationId])
+  @@index([organizationId, branchId, createdAt])
+}
+
+model InvoiceItem {
+  id                 String  @id @default(cuid())
+  invoiceId          String
+  productId          String
+  productName        String
+  sku                String
+  unitSymbol         String  @default("pcs")
+  qtyMilli           Int
+  unitPricePaisa     BigInt
+  discountPaisa      BigInt  @default(0)
+  taxMode            String
+  taxableAmountPaisa BigInt  @default(0)
+  vatAmountPaisa     BigInt  @default(0)
+  lineTotalPaisa     BigInt
+  cogsPaisa          BigInt  @default(0)
+
+  invoice            Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  product            Product @relation(fields: [productId], references: [id])
+}
+
+model InvoiceTax {
+  id             String  @id @default(cuid())
+  invoiceId      String
+  taxName        String  @default("Nepal VAT 13%")
+  rateBps        Int     @default(1300)
+  taxablePaisa   BigInt
+  taxAmountPaisa BigInt
+
+  invoice        Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+}
+
+model Payment {
+  id                String              @id @default(cuid())
+  organizationId    String
+  branchId          String?
+  direction         String              @default("INBOUND") // INBOUND | OUTBOUND
+  method            String              // CASH, BANK_TRANSFER, QR_FONEPAY, WALLET_ESEWA, WALLET_KHALTI, CONNECT_IPS, CHEQUE, CREDIT
+  provider          String?
+  status            String              @default("COMPLETED") // PENDING, COMPLETED, FAILED, REFUNDED
+  amountPaisa       BigInt
+  reference         String?
+  externalTxnId     String?
+  isSandbox         Boolean             @default(false)
+  invoiceId         String?
+  purchaseInvoiceId String?
+  partyId           String?
+  notes             String?
+  createdById       String?
+  createdAt         DateTime            @default(now())
+
+  invoice           Invoice?            @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
+  purchaseInvoice   PurchaseInvoice?    @relation(fields: [purchaseInvoiceId], references: [id], onDelete: SetNull)
+  allocations       PaymentAllocation[]
+
+  @@index([organizationId, createdAt])
+}
+
+model PaymentAllocation {
+  id                String           @id @default(cuid())
+  paymentId         String
+  invoiceId         String?
+  purchaseInvoiceId String?
+  allocatedPaisa    BigInt
+
+  payment           Payment          @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  invoice           Invoice?         @relation(fields: [invoiceId], references: [id])
+  purchaseInvoice   PurchaseInvoice? @relation(fields: [purchaseInvoiceId], references: [id])
+}
+
+model SalesReturn {
+  id               String            @id @default(cuid())
+  organizationId   String
+  branchId         String
+  creditNoteNumber String
+  invoiceId        String
+  reason           String
+  refundMethod     String            @default("CASH")
+  subtotalPaisa    BigInt
+  vatAmountPaisa   BigInt
+  totalRefundPaisa BigInt
+  journalEntryId   String?
+  createdById      String?
+  createdAt        DateTime          @default(now())
+
+  invoice          Invoice           @relation(fields: [invoiceId], references: [id])
+  items            SalesReturnItem[]
+
+  @@unique([organizationId, creditNoteNumber])
+}
+
+model SalesReturnItem {
+  id              String      @id @default(cuid())
+  salesReturnId   String
+  productId       String
+  productName     String
+  qtyMilli        Int
+  refundLinePaisa BigInt
+
+  salesReturn     SalesReturn @relation(fields: [salesReturnId], references: [id], onDelete: Cascade)
+}
+
+// ============================================================================
+// 6. PURCHASES & SUPPLIER WORKFLOW
+// ============================================================================
+
+model PurchaseOrder {
+  id               String              @id @default(cuid())
+  organizationId   String
+  branchId         String
+  poNumber         String
+  supplierId       String
+  status           String              @default("ORDERED") // DRAFT, ORDERED, PARTIAL_RECEIVED, RECEIVED, CANCELLED
+  expectedDate     DateTime?
+  totalAmountPaisa BigInt              @default(0)
+  notes            String?
+  createdById      String?
+  createdAt        DateTime            @default(now())
+
+  organization     Organization        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  supplier         Supplier            @relation(fields: [supplierId], references: [id])
+  items            PurchaseOrderItem[]
+  goodsReceipts    GoodsReceipt[]
+
+  @@unique([organizationId, poNumber])
+}
+
+model PurchaseOrderItem {
+  id               String        @id @default(cuid())
+  purchaseOrderId  String
+  productId        String
+  productName      String
+  orderedQtyMilli  Int
+  receivedQtyMilli Int           @default(0)
+  unitCostPaisa    BigInt
+  lineTotalPaisa   BigInt
+
+  purchaseOrder    PurchaseOrder @relation(fields: [purchaseOrderId], references: [id], onDelete: Cascade)
+}
+
+model GoodsReceipt {
+  id                String          @id @default(cuid())
+  organizationId    String
+  branchId          String
+  grnNumber         String
+  purchaseOrderId   String?
+  purchaseInvoiceId String?
+  receivedById      String?
+  notes             String?
+  receivedAt        DateTime        @default(now())
+
+  purchaseOrder     PurchaseOrder?  @relation(fields: [purchaseOrderId], references: [id])
+  purchaseInvoice   PurchaseInvoice? @relation(fields: [purchaseInvoiceId], references: [id])
+
+  @@unique([organizationId, grnNumber])
+}
+
+model PurchaseInvoice {
+  id                    String              @id @default(cuid())
+  organizationId        String
+  branchId              String
+  purchaseNumber        String
+  supplierInvoiceNumber String?
+  supplierId            String
+  status                String              @default("UNPAID") // PAID, PARTIAL, UNPAID
+  subtotalPaisa         BigInt              @default(0)
+  vatAmountPaisa        BigInt              @default(0)
+  grandTotalPaisa       BigInt              @default(0)
+  paidAmountPaisa       BigInt              @default(0)
+  dueAmountPaisa        BigInt              @default(0)
+  journalEntryId        String?
+  notes                 String?
+  createdById           String?
+  createdAt             DateTime            @default(now())
+
+  organization          Organization        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  supplier              Supplier            @relation(fields: [supplierId], references: [id])
+  items                 PurchaseItem[]
+  payments              Payment[]
+  allocations           PaymentAllocation[]
+  goodsReceipts         GoodsReceipt[]
+  returns               PurchaseReturn[]
+
+  @@unique([organizationId, purchaseNumber])
+}
+
+model PurchaseItem {
+  id                String          @id @default(cuid())
+  purchaseInvoiceId String
+  productId         String
+  productName       String
+  qtyMilli          Int
+  unitCostPaisa     BigInt
+  vatAmountPaisa    BigInt          @default(0)
+  lineTotalPaisa    BigInt
+  batchNumber       String?
+  expiryDate        DateTime?
+
+  purchaseInvoice   PurchaseInvoice @relation(fields: [purchaseInvoiceId], references: [id], onDelete: Cascade)
+}
+
+model PurchaseReturn {
+  id                String          @id @default(cuid())
+  organizationId    String
+  branchId          String
+  debitNoteNumber   String
+  purchaseInvoiceId String
+  reason            String
+  totalReturnPaisa  BigInt
+  journalEntryId    String?
+  createdAt         DateTime        @default(now())
+
+  purchaseInvoice   PurchaseInvoice @relation(fields: [purchaseInvoiceId], references: [id])
+
+  @@unique([organizationId, debitNoteNumber])
+}
+
+// ============================================================================
+// 7. NEPAL DOUBLE-ENTRY ACCOUNTING ENGINE
+// ============================================================================
+
+model FiscalYear {
+  id             String            @id @default(cuid())
+  organizationId String
+  code           String            // e.g. "2083/84"
+  startDate      DateTime
+  endDate        DateTime
+  isClosed       Boolean           @default(false)
+
+  periods        FinancialPeriod[]
+
+  @@unique([organizationId, code])
+}
+
+model FinancialPeriod {
+  id             String     @id @default(cuid())
+  fiscalYearId   String
+  bsMonth        Int
+  name           String
+  isClosed       Boolean    @default(false)
+
+  fiscalYear     FiscalYear @relation(fields: [fiscalYearId], references: [id], onDelete: Cascade)
+}
+
+model Account {
+  id             String        @id @default(cuid())
+  organizationId String
+  code           String
+  name           String
+  nameNe         String?
+  type           String        // ASSET, LIABILITY, EQUITY, INCOME, EXPENSE
+  subType        String?       // CASH, BANK, WALLET, AR, INVENTORY, FIXED_ASSET, AP, VAT_PAYABLE, VAT_RECEIVABLE, CAPITAL, SALES, COGS, OPEX
+  isSystem       Boolean       @default(true)
+  isActive       Boolean       @default(true)
+  createdAt      DateTime      @default(now())
+
+  organization   Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  journalLines   JournalLine[]
+  ledgers        Ledger[]
+
+  @@unique([organizationId, code])
+  @@index([organizationId, type])
+}
+
+model Ledger {
+  id                String  @id @default(cuid())
+  organizationId    String
+  accountId         String
+  fiscalYearCode    String
+  openingDebitPaisa BigInt  @default(0)
+  openingCreditPaisa BigInt @default(0)
+
+  account           Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@unique([accountId, fiscalYearCode])
+}
+
+model JournalEntry {
+  id                String        @id @default(cuid())
+  organizationId    String
+  branchId          String?
+  entryNumber       String
+  fiscalYearCode    String        @default("2083/84")
+  entryDate         DateTime      @default(now())
+  sourceType        String        @default("MANUAL") // OPENING, SALE, SALES_RETURN, PURCHASE, EXPENSE, KHATA_PAYMENT, CHEQUE, REVERSAL, MANUAL
+  sourceId          String?
+  reference         String?
+  narration         String
+  totalDebitPaisa   BigInt
+  totalCreditPaisa  BigInt
+  status            String        @default("POSTED") // POSTED, REVERSED
+  reversedEntryId   String?
+  reversedByEntryId String?
+  createdById       String?
+  createdAt         DateTime      @default(now())
+
+  organization      Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  lines             JournalLine[]
+
+  @@unique([organizationId, entryNumber])
+  @@index([organizationId, entryDate])
+}
+
+model JournalLine {
+  id             String       @id @default(cuid())
+  journalEntryId String
+  accountId      String
+  partyId        String?
+  debitPaisa     BigInt       @default(0)
+  creditPaisa    BigInt       @default(0)
+  description    String?
+
+  journalEntry   JournalEntry @relation(fields: [journalEntryId], references: [id], onDelete: Cascade)
+  account        Account      @relation(fields: [accountId], references: [id])
+
+  @@index([accountId])
+}
+
+// ============================================================================
+// 8. GALLA (CASH DRAWER), EXPENSES & CHEQUE VAULT
+// ============================================================================
+
+model CashSession {
+  id                   String               @id @default(cuid())
+  organizationId       String
+  branchId             String
+  openedById           String
+  closedById           String?
+  status               String               @default("OPEN") // OPEN, CLOSED
+  openingCashPaisa     BigInt               @default(0)
+  cashSalesPaisa       BigInt               @default(0)
+  cashInPaisa          BigInt               @default(0)
+  cashExpensesPaisa    BigInt               @default(0)
+  cashOutPaisa         BigInt               @default(0)
+  expectedClosingPaisa BigInt               @default(0)
+  actualClosingPaisa   BigInt?
+  discrepancyPaisa     BigInt?
+  notes                String?
+  openedAt             DateTime             @default(now())
+  closedAt             DateTime?
+
+  organization         Organization         @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  branch               Branch               @relation(fields: [branchId], references: [id])
+  movements            CashMovement[]
+  cashExpenses         CashExpense[]
+  reconciliation       CashReconciliation?
+
+  @@index([organizationId, branchId, status])
+}
+
+model CashMovement {
+  id             String      @id @default(cuid())
+  cashSessionId  String
+  organizationId String
+  branchId       String
+  movementType   String      // OPENING, CASH_SALE, KHATA_IN, CASH_IN, EXPENSE_OUT, DEPOSIT_TO_BANK, PETTY_CASH
+  amountPaisa    BigInt
+  reference      String?
+  narration      String
+  createdById    String?
+  createdAt      DateTime    @default(now())
+
+  cashSession    CashSession @relation(fields: [cashSessionId], references: [id], onDelete: Cascade)
+}
+
+model CashExpense {
+  id            String      @id @default(cuid())
+  cashSessionId String
+  expenseId     String?
+  category      String
+  amountPaisa   BigInt
+  narration     String
+  createdAt     DateTime    @default(now())
+
+  cashSession   CashSession @relation(fields: [cashSessionId], references: [id], onDelete: Cascade)
+}
+
+model CashReconciliation {
+  id                   String      @id @default(cuid())
+  cashSessionId        String      @unique
+  expectedClosingPaisa BigInt
+  actualClosingPaisa   BigInt
+  discrepancyPaisa     BigInt
+  denominationsJson    String?
+  notes                String?
+  reconciledById       String
+  reconciledAt         DateTime    @default(now())
+
+  cashSession          CashSession @relation(fields: [cashSessionId], references: [id], onDelete: Cascade)
+}
+
+model Expense {
+  id             String       @id @default(cuid())
+  organizationId String
+  branchId       String
+  expenseNumber  String
+  category       String       // RENT, SALARIES, ELECTRICITY, TRANSPORT, HOSPITALITY, PACKAGING, MAINTENANCE, OTHER
+  vendorName     String?
+  paymentMethod  String       @default("CASH")
+  amountPaisa    BigInt
+  vatAmountPaisa BigInt       @default(0)
+  status         String       @default("APPROVED") // PENDING, APPROVED, REJECTED
+  isRecurring    Boolean      @default(false)
+  attachmentUrl  String?
+  notes          String?
+  journalEntryId String?
+  approvedById   String?
+  createdById    String?
+  expenseDate    DateTime     @default(now())
+  createdAt      DateTime     @default(now())
+
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  branch         Branch       @relation(fields: [branchId], references: [id])
+
+  @@unique([organizationId, expenseNumber])
+  @@index([organizationId, expenseDate])
+}
+
+model Cheque {
+  id             String        @id @default(cuid())
+  organizationId String
+  branchId       String?
+  direction      String        // RECEIVED | ISSUED
+  chequeNumber   String
+  bankName       String
+  bankBranch     String?
+  accountHolder  String
+  amountPaisa    BigInt
+  issueDate      DateTime
+  dueDate        DateTime
+  status         String        @default("PENDING") // PENDING, DEPOSITED, CLEARED, BOUNCED, CANCELLED
+  partyId        String?
+  partyName      String
+  imageUrl       String?
+  bounceReason   String?
+  journalEntryId String?
+  notes          String?
+  createdById    String?
+  createdAt      DateTime      @default(now())
+
+  organization   Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  events         ChequeEvent[]
+
+  @@index([organizationId, status, dueDate])
+}
+
+model ChequeEvent {
+  id          String   @id @default(cuid())
+  chequeId    String
+  fromStatus  String?
+  toStatus    String
+  notes       String?
+  createdById String?
+  createdAt   DateTime @default(now())
+
+  cheque      Cheque   @relation(fields: [chequeId], references: [id], onDelete: Cascade)
+}
+
+// ============================================================================
+// 9. WHOLESALE, SACK SPLITTER & CLICK-AND-COLLECT ORDERS
+// ============================================================================
+
+model WholesaleOrder {
+  id               String               @id @default(cuid())
+  organizationId   String
+  branchId         String
+  orderNumber      String
+  customerId       String
+  customerName     String
+  status           String               @default("PENDING_APPROVAL") // PENDING_APPROVAL, APPROVED, FULFILLED, DELIVERED, CANCELLED
+  deliveryMode     String               @default("DELIVERY") // DELIVERY, PICKUP
+  deliveryAddress  String?
+  totalAmountPaisa BigInt
+  invoiceId        String?
+  notes            String?
+  approvedById     String?
+  createdById      String?
+  createdAt        DateTime             @default(now())
+
+  items            WholesaleOrderItem[]
+
+  @@unique([organizationId, orderNumber])
+}
+
+model WholesaleOrderItem {
+  id               String         @id @default(cuid())
+  wholesaleOrderId String
+  productId        String
+  productName      String
+  qtyMilli         Int
+  unitPricePaisa   BigInt
+  lineTotalPaisa   BigInt
+
+  wholesaleOrder   WholesaleOrder @relation(fields: [wholesaleOrderId], references: [id], onDelete: Cascade)
+}
+
+model SackSplitRecord {
+  id                        String   @id @default(cuid())
+  organizationId            String
+  branchId                  String
+  sourceProductId           String
+  sourceProductName         String
+  targetProductId           String
+  targetProductName         String
+  originalQty               Int
+  totalOriginalWeightGrams  Int
+  shrinkageWeightGrams      Int
+  numberOfPackages          Int
+  remainingWeightGrams      Int
+  effectiveUnitCostPaisa    BigInt
+  suggestedSellingPricePaisa BigInt
+  packagingCostTotalPaisa   BigInt
+  createdById               String?
+  createdAt                 DateTime @default(now())
+
+  @@index([organizationId, createdAt])
+}
+
+model PickupOrder {
+  id                String            @id @default(cuid())
+  organizationId    String
+  branchId          String
+  orderNumber       String
+  customerId        String?
+  customerName      String
+  customerPhone     String
+  customerEmail     String?
+  fulfillmentType   String            @default("PICKUP") // PICKUP, DELIVERY
+  deliveryAddress   String?
+  deliveryLat       Float?
+  deliveryLng       Float?
+  status            String            @default("PENDING") // PENDING, CONFIRMED, PREPARING, READY, COLLECTED, CANCELLED
+  paymentStatus     String            @default("PAY_AT_PICKUP") // PAY_AT_PICKUP, PAID_SANDBOX, REFUNDED
+  scheduledPickupAt DateTime
+  pickupOtpCode     String
+  otpVerifiedAt     DateTime?
+  totalAmountPaisa  BigInt
+  notes             String?
+  invoiceId         String?
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+
+  organization      Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  branch            Branch            @relation(fields: [branchId], references: [id])
+  items             PickupOrderItem[]
+  otpVerifications  OTPVerification[]
+
+  @@unique([organizationId, orderNumber])
+  @@index([organizationId, status])
+}
+
+model PickupOrderItem {
+  id             String      @id @default(cuid())
+  pickupOrderId  String
+  productId      String
+  productName    String
+  qtyMilli       Int
+  unitPricePaisa BigInt
+  lineTotalPaisa BigInt
+
+  pickupOrder    PickupOrder @relation(fields: [pickupOrderId], references: [id], onDelete: Cascade)
+}
+
+model OTPVerification {
+  id             String       @id @default(cuid())
+  organizationId String?
+  purpose        String       // EMAIL_VERIFY, PASSWORD_RESET, CUSTOMER_AUTH, PICKUP_COLLECTION
+  targetEmail    String?
+  targetPhone    String?
+  otpHash        String
+  attemptCount   Int          @default(0)
+  maxAttempts    Int          @default(5)
+  lockedAt       DateTime?
+  ipAddress      String?
+  isVerified     Boolean      @default(false)
+  pickupOrderId  String?
+  expiresAt      DateTime
+  verifiedAt     DateTime?
+  createdAt      DateTime     @default(now())
+
+  pickupOrder    PickupOrder? @relation(fields: [pickupOrderId], references: [id], onDelete: Cascade)
+
+  @@index([purpose, targetEmail, createdAt])
+  @@index([ipAddress, createdAt])
+}
+
+// ============================================================================
+// 10. LICENSES, DOCUMENTS, REVIEWS, NOTIFICATIONS, AUDIT & OFFLINE SYNC
+// ============================================================================
+
+model License {
+  id                String       @id @default(cuid())
+  organizationId    String
+  title             String
+  licenseType       String       // COMPANY_REG, PAN_VAT, WARD_PERMIT, FOOD_TECH, DDA_PHARMACY, MUNICIPAL_TAX
+  licenseNumber     String
+  issuingAuthority  String
+  issueDate         DateTime
+  expiryDate        DateTime
+  status            String       @default("ACTIVE") // ACTIVE, EXPIRING_SOON, EXPIRED, RENEWED
+  responsiblePerson String?
+  documentUrl       String?
+  renewalNotes      String?
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+
+  organization      Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  documents         Document[]
+
+  @@index([organizationId, expiryDate])
+}
+
+model Document {
+  id             String       @id @default(cuid())
+  organizationId String
+  licenseId      String?
+  title          String
+  category       String       @default("COMPLIANCE")
+  fileName       String
+  mimeType       String       @default("application/pdf")
+  fileUrl        String
+  uploadedById   String?
+  createdAt      DateTime     @default(now())
+
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  license        License?     @relation(fields: [licenseId], references: [id], onDelete: SetNull)
+}
+
+model Review {
+  id               String       @id @default(cuid())
+  organizationId   String
+  customerId       String?
+  reviewerName     String
+  rating           Int          // 1..5
+  comment          String
+  verifiedPurchase Boolean      @default(false)
+  invoiceNumber    String?
+  moderationStatus String       @default("PUBLISHED") // PUBLISHED, FLAGGED, HIDDEN
+  businessResponse String?
+  respondedAt      DateTime?
+  createdAt        DateTime     @default(now())
+
+  organization     Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  customer         Customer?    @relation(fields: [customerId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, moderationStatus])
+}
+
+model Notification {
+  id             String       @id @default(cuid())
+  organizationId String
+  branchId       String?
+  channel        String       @default("IN_APP")
+  severity       String       @default("INFO") // INFO, WARNING, CRITICAL, SUCCESS
+  eventType      String
+  title          String
+  message        String
+  actionUrl      String?
+  isRead         Boolean      @default(false)
+  createdAt      DateTime     @default(now())
+
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, isRead, createdAt])
+}
+
+model AuditLog {
+  id             String        @id @default(cuid())
+  organizationId String?
+  branchId       String?
+  userId         String?
+  action         String
+  entityType     String
+  entityId       String?
+  detailsJson    String?
+  ipAddress      String?
+  createdAt      DateTime      @default(now())
+
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user           User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, createdAt])
+}
+
+model SyncOperation {
+  id              String       @id @default(cuid())
+  organizationId  String
+  branchId        String
+  deviceId        String
+  idempotencyKey  String
+  operationType   String       // POS_SALE, KHATA_PAYMENT, STOCK_ADJUSTMENT, CUSTOMER_CREATE
+  payloadJson     String
+  status          String       @default("APPLIED") // PENDING, APPLIED, CONFLICT, FAILED
+  conflictReason  String?
+  resolutionNote  String?
+  resultJson      String?
+  retryCount      Int          @default(0)
+  clientCreatedAt DateTime
+  processedAt     DateTime     @default(now())
+
+  organization    Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, idempotencyKey])
+  @@index([organizationId, status])
+}

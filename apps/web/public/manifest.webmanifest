@@ -1,0 +1,16 @@
+{
+  "name": "VyaparOS Nepal — Business Operating System",
+  "short_name": "VyaparOS",
+  "description": "Offline-capable Nepal Retail, Wholesale, POS, Digital Khata & Accounting OS",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#0f4c81",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

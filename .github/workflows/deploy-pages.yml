@@ -1,0 +1,74 @@
+name: Publish VyaparOS Websites (GitHub Pages)
+
+# Builds BOTH portals (Shopkeeper + Customer) into one static bundle and
+# publishes it to GitHub Pages:
+#   https://<owner>.github.io/<repo>/               → hub
+#   https://<owner>.github.io/<repo>/app/seller/    → Shopkeeper Website
+#   https://<owner>.github.io/<repo>/app/customer/  → Customer Website
+#
+# One-time setup (repo → Settings):
+#   • Pages → Build and deployment → Source: GitHub Actions
+#   • Variables → New repository variable:
+#       VITE_API_BASE_URL = https://<your-api-host>/api/v1
+#     (the deployed Fastify API — Dockerfile is in infrastructure/docker/Dockerfile.api)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/web/**"
+      - "packages/**"
+      - "pnpm-lock.yaml"
+      - ".github/workflows/deploy-pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+
+      - name: Install workspace dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build shared packages
+        run: pnpm --filter "./packages/**" build
+
+      - name: Build both websites (hash routing, relative base)
+        env:
+          VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
+        run: pnpm --filter @vyaparos/web build:static
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: apps/web/static-sites
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

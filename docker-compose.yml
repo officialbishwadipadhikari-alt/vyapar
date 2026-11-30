@@ -1,0 +1,79 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.api
+    container_name: vyaparos-api
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      HOST: 0.0.0.0
+      TRUST_PROXY: "true"
+      DATABASE_URL: ${DATABASE_URL:?DATABASE_URL (Supabase port 6543 pooler) is required}
+      DIRECT_URL: ${DIRECT_URL:?DIRECT_URL (Supabase port 5432 session/direct) is required}
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?JWT_ACCESS_SECRET (>=32 chars) is required}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?JWT_REFRESH_SECRET (>=32 chars) is required}
+      JWT_ACCESS_EXPIRES_IN: ${JWT_ACCESS_EXPIRES_IN:-15m}
+      OTP_HMAC_SECRET: ${OTP_HMAC_SECRET:?OTP_HMAC_SECRET (>=32 chars) is required}
+      CORS_ORIGINS: ${CORS_ORIGINS:?CORS_ORIGINS is required in production}
+      OTP_DELIVERY: "email"
+      GMAIL_USER: ${GMAIL_USER:-}
+      GMAIL_APP_PASSWORD: ${GMAIL_APP_PASSWORD:-}
+      MAIL_FROM_NAME: ${MAIL_FROM_NAME:-VyaparOS Nepal}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_SECURE: ${SMTP_SECURE:-false}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      SMTP_FROM_ADDRESS: ${SMTP_FROM_ADDRESS:-}
+      DAILY_EMAIL_LIMIT: ${DAILY_EMAIL_LIMIT:-450}
+      DOCS_BASIC_AUTH_USER: ${DOCS_BASIC_AUTH_USER:-}
+      DOCS_BASIC_AUTH_PASS: ${DOCS_BASIC_AUTH_PASS:-}
+      PAYMENT_MODE: ${PAYMENT_MODE:-sandbox}
+      IRD_CBMS_CERTIFIED: ${IRD_CBMS_CERTIFIED:-false}
+      IRD_CBMS_MODE: ${IRD_CBMS_MODE:-sandbox}
+      DEMO_MODE: "false"
+      ALLOW_DEMO_SEED: "false"
+    expose:
+      - "4000"
+    networks:
+      - vyaparos_internal
+
+  worker:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.worker
+    container_name: vyaparos-worker
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: ${DATABASE_URL:?DATABASE_URL is required}
+      DIRECT_URL: ${DIRECT_URL:?DIRECT_URL is required}
+      WORKER_INTERVAL_MS: ${WORKER_INTERVAL_MS:-900000}
+    networks:
+      - vyaparos_internal
+
+  web:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.web
+      args:
+        VITE_DEMO_MODE: "false"
+        VITE_MAP_TILE_URL: ${VITE_MAP_TILE_URL:-https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png}
+    container_name: vyaparos-web
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "${WEB_BIND_PORT:-8080}:8080"
+    networks:
+      - vyaparos_internal
+
+networks:
+  vyaparos_internal:
+    driver: bridge

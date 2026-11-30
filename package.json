@@ -1,0 +1,25 @@
+{
+  "name": "vyapar-os-nepal",
+  "version": "1.0.0",
+  "private": true,
+  "description": "VyaparOS Nepal — Complete Full-Stack Retail, Wholesale & Business Management Ecosystem",
+  "packageManager": "pnpm@9.15.4",
+  "scripts": {
+    "dev": "turbo run dev --parallel",
+    "build": "turbo run build",
+    "typecheck": "turbo run typecheck",
+    "test": "vitest run",
+    "db:generate": "pnpm --filter @vyaparos/api db:generate",
+    "db:migrate": "pnpm --filter @vyaparos/api db:migrate",
+    "db:seed": "pnpm --filter @vyaparos/api db:seed",
+    "format": "prettier --write \"**/*.{ts,tsx,md,json}\""
+  },
+  "devDependencies": {
+    "@types/node": "^20.17.6",
+    "prettier": "^3.4.2",
+    "tsx": "^4.19.2",
+    "turbo": "^2.3.3",
+    "typescript": "^5.6.3",
+    "vitest": "^2.1.8"
+  }
+}

@@ -1,0 +1,316 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --brand-primary: #0f4c81;
+  --brand-accent: #b91c1c;
+  --surface-bg: #f8fafc;
+  --surface-card: #ffffff;
+  --border-subtle: #e2e8f0;
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+}
+
+html,
+body {
+  min-width: 320px;
+  font-family: "Inter", "Noto Sans Devanagari", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    sans-serif;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Ensure Tailwind Preflight never distorts Leaflet street map tiles, controls, or SVG paths */
+.leaflet-container {
+  position: relative;
+  isolation: isolate;
+  z-index: 0 !important;
+  font-family: inherit;
+  background: #e2e8f0;
+}
+
+.leaflet-container img,
+.leaflet-container img.leaflet-tile,
+.leaflet-container .leaflet-marker-icon,
+.leaflet-container .leaflet-marker-shadow {
+  max-width: none !important;
+  max-height: none !important;
+  display: inline;
+}
+
+.leaflet-container svg {
+  max-width: none !important;
+  max-height: none !important;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+  }
+
+  body.printing-invoice-modal * {
+    visibility: hidden !important;
+  }
+
+  body.printing-invoice-modal .modal-print-root,
+  body.printing-invoice-modal .modal-print-scroll {
+    position: static !important;
+    max-height: none !important;
+    overflow: visible !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    border: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  body.printing-invoice-modal #vyaparos-printable-bill,
+  body.printing-invoice-modal #vyaparos-printable-bill * {
+    visibility: visible !important;
+  }
+
+  body.printing-invoice-modal #vyaparos-printable-bill {
+    position: absolute !important;
+    left: 0 !important;
+    top: 0 !important;
+    width: 100% !important;
+  }
+}
+
+/* ==========================================================================
+   VyaparOS — OPERATING-SYSTEM SHELL
+   Motion, responsiveness and battery behaviour for both public websites.
+   All animations are transform/opacity only (GPU composited, no layout work).
+   ========================================================================== */
+
+html {
+  scroll-behavior: smooth;
+  overscroll-behavior-y: none;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-x: none;
+}
+
+button,
+a,
+[role="button"],
+label {
+  touch-action: manipulation;
+}
+
+/* ---------- Boot splash (painted before React, removed after first frame) -- */
+#boot-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.9rem;
+  background: radial-gradient(circle at 50% 35%, #12365c 0%, #0b1220 70%);
+  color: #f8fafc;
+  transition: opacity 180ms ease-out;
+}
+#boot-splash.boot-splash--hide {
+  opacity: 0;
+  pointer-events: none;
+}
+.boot-splash__mark {
+  display: flex;
+  height: 3.25rem;
+  width: 3.25rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.9rem;
+  background: linear-gradient(140deg, #1d7fd4, #0f4c81);
+  font-weight: 800;
+  font-size: 1.35rem;
+  letter-spacing: -0.02em;
+  box-shadow: 0 12px 30px -12px rgba(29, 127, 212, 0.9);
+  animation: boot-mark 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.boot-splash__name {
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(248, 250, 252, 0.72);
+}
+.boot-splash__bar {
+  height: 2px;
+  width: 6.5rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(248, 250, 252, 0.16);
+}
+.boot-splash__bar::after {
+  content: "";
+  display: block;
+  height: 100%;
+  width: 40%;
+  border-radius: 999px;
+  background: #38bdf8;
+  transform: translateX(-120%);
+  animation: boot-bar 900ms ease-in-out infinite;
+}
+@keyframes boot-mark {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes boot-bar {
+  0% {
+    transform: translateX(-120%);
+  }
+  100% {
+    transform: translateX(320%);
+  }
+}
+
+/* ---------- Overlays, popovers, palettes -------------------------------- */
+.os-overlay {
+  background: rgba(15, 23, 42, 0.45);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  animation: os-fade 160ms ease-out both;
+}
+.os-pop {
+  animation: os-pop 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes os-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes os-pop {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ---------- Route transition (per-navigation, GPU only) ----------------- */
+.os-page-enter {
+  animation: os-page-in 180ms ease-out both;
+}
+@keyframes os-page-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .os-page-enter {
+    animation: none !important;
+  }
+}
+
+/* ---------- Route transitions (progressive enhancement) ----------------- */
+::view-transition-old(root) {
+  animation: os-vt-out 120ms ease-in both;
+}
+::view-transition-new(root) {
+  animation: os-vt-in 180ms ease-out both;
+}
+@keyframes os-vt-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes os-vt-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+/* ---------- Mobile dock & safe areas ------------------------------------ */
+.os-dock {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.os-dock-spacer {
+  padding-bottom: calc(3.75rem + env(safe-area-inset-bottom, 0px));
+}
+@media (min-width: 1024px) {
+  .os-dock-spacer {
+    padding-bottom: 0;
+  }
+}
+
+/* ---------- Long lists: skip offscreen rendering (smooth + less power) --- */
+.os-cv {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 260px;
+}
+
+/* Live widget strip on the launcher keeps 3 columns at every width */
+.os-widget-row {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+/* ---------- Responsive data tables ------------------------------------- */
+@media (max-width: 900px) {
+  div:has(> table) {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+  }
+  div:has(> table) > table {
+    min-width: 640px;
+  }
+}
+
+/* Keep dense 3/4 column forms readable on phones */
+@media (max-width: 480px) {
+  .grid-cols-3,
+  .grid-cols-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .tile-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ---------- Respect reduced motion & print ------------------------------ */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .os-pop,
+  .os-overlay {
+    animation: none !important;
+  }
+}

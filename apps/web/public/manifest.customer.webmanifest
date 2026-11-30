@@ -1,0 +1,23 @@
+{
+  "id": "npp.vyaparos.customer",
+  "name": "VyaparMart Nepal — Local Online Shopping",
+  "short_name": "VyaparMart",
+  "description": "Order groceries and essentials from verified neighbourhood shops in Nepal with store pickup or local home delivery.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait",
+  "background_color": "#f8fafc",
+  "theme_color": "#0f4c81",
+  "categories": ["shopping", "food"],
+  "lang": "en-NP",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Nearby shops", "short_name": "Shops", "url": "./#/store" }
+  ]
+}

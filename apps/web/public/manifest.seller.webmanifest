@@ -1,0 +1,25 @@
+{
+  "id": "npp.vyaparos.seller",
+  "name": "VyaparOS Seller Center — POS, Billing & ERP",
+  "short_name": "VyaparOS",
+  "description": "Nepal shopkeeper operating system: offline POS, VAT billing, online order desk, Digital Khata, wholesale and accounting.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#0b1220",
+  "theme_color": "#0f4c81",
+  "categories": ["business", "productivity", "finance"],
+  "lang": "en-NP",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Counter POS", "short_name": "POS", "url": "./#/pos" },
+    { "name": "Online Orders", "short_name": "Orders", "url": "./#/orders" },
+    { "name": "Digital Khata", "short_name": "Khata", "url": "./#/khata" }
+  ]
+}

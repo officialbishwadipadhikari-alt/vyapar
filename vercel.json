@@ -1,0 +1,21 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "pnpm install --frozen-lockfile && pnpm --filter \"./packages/**\" build && pnpm --filter @vyaparos/web build:static",
+  "outputDirectory": "apps/web/static-sites",
+  "installCommand": "pnpm install --frozen-lockfile",
+  "framework": null,
+  "rewrites": [
+    { "source": "/app/seller/(.*)", "destination": "/app/seller/index.html" },
+    { "source": "/app/customer/(.*)", "destination": "/app/customer/index.html" }
+  ],
+  "headers": [
+    {
+      "source": "/app/(.*)/assets/(.*)",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
+    },
+    {
+      "source": "/app/(.*)/(index.html|*.webmanifest)",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=60, must-revalidate" }]
+    }
+  ]
+}
