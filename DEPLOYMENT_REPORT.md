@@ -10,7 +10,7 @@
 | --- | --- |
 | Final touch — works as an installable OS-style app | ✅ done & verified (21/21 hosted checks) |
 | Host the app on Supabase | 🟡 **data + assets + API live on Supabase**; the HTML entry page cannot be rendered from `*.supabase.co` (platform policy) — hosting configured for GitHub Pages / Netlify / Vercel and a single-container mode instead |
-| Push to GitHub | ❌ **blocked — no GitHub access in this environment** (connector unsupported, no repo URL, no token). Everything is committed locally and exported as `vyapar-os-main.bundle` |
+| Push to GitHub | ✅ **pushed** — [officialbishwadipadhikari-alt/vyapar](https://github.com/officialbishwadipadhikari-alt/vyapar) `main` @ `99ec973`, 188 files (public repo) |
 
 ---
 
@@ -97,25 +97,19 @@ Screenshots: `audit-shots/20-hosted-seller-dashboard.png`, `20b-hosted-pos.png`,
 
 ## 5. What you need to do (5 minutes)
 
-### A. GitHub (blocked here — needs your credentials)
+### A. GitHub — done
 
-The repo is committed locally (`main`, 175 files) and exported as a bundle.
-
-**Option 1 — push from this workspace once you provide a repo + token:**
+Code is live at **https://github.com/officialbishwadipadhikari-alt/vyapar** (`main`, 188 files,
+both workflows included). The remote is configured without a stored token:
 
 ```bash
-cd /home/user/vyapar-os
-git remote add origin https://<token>@github.com/<owner>/<repo>.git
-git push -u origin main
+git remote -v   # origin https://github.com/officialbishwadipadhikari-alt/vyapar.git
 ```
 
-**Option 2 — take the bundle and push from your machine:**
+Future pushes need a fresh token (or SSH key):
 
 ```bash
-# download /home/user/vyapar-os-main.bundle, then:
-git clone vyapar-os-main.bundle vyapar-os && cd vyapar-os
-git remote set-url origin https://github.com/<owner>/<repo>.git
-git push -u origin main
+git push https://<token>@github.com/officialbishwadipadhikari-alt/vyapar.git main
 ```
 
 ### B. Publish the websites (pick one)
