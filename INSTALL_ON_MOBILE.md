@@ -10,66 +10,76 @@ if the URL ever changes).
 
 ---
 
-## A. Install right now (live link, valid while this workspace is running)
+## A. Why there is no temporary link any more
 
-**Open this on your phone:**
+Installing a PWA requires a **stable HTTPS URL**. Quick tunnels (Cloudflare
+`trycloudflare.com`, ngrok free, etc.) died within minutes from this environment —
+the one I handed out earlier returned **Error 1033** because the tunnel's DNS record is
+removed the moment the tunnel drops, and quick tunnels come with *no uptime guarantee*.
+A URL that changes — or disappears — cannot be the address you install an app from.
 
-| App | URL |
-| --- | --- |
-| 🏪 **Shopkeeper app** (POS · ERP) | `https://cage-beverage-recommended-arguments.trycloudflare.com/app/seller/` |
-| 🛒 **Customer app** (marketplace) | `https://cage-beverage-recommended-arguments.trycloudflare.com/app/customer/` |
-| Hub (both links) | `https://cage-beverage-recommended-arguments.trycloudflare.com/` |
-
-Login (owner): **`ram@himalayankirana.com.np`** / **`Vyapar@2083`**
-Cashier: `sita@himalayankirana.com.np` / `Vyapar@2083`
-
-### Android — Chrome / Edge / Brave
-1. Open the link above (wait for the VyaparOS screen).
-2. Tap the **⋮** menu → **Install app** (older Chrome: *Add to Home screen*).
-3. Confirm → the icon appears in your app drawer / home screen.
-   Chrome sometimes shows an install banner at the bottom instead — tap **Install**.
-
-### iPhone / iPad — Safari (must be Safari, not Chrome on iOS)
-1. Open the link in **Safari**.
-2. Tap the **Share** button (square with ↑).
-3. Scroll → **Add to Home Screen** → **Add**.
-
-### Desktop (optional)
-Chrome/Edge: the **install icon** (monitor-with-arrow) in the address bar → **Install**.
-
-### What "installed" gives you
-* own window, no browser UI, own icon/splash;
-* app shortcuts (long-press the icon on Android): **POS Billing**, **Orders**, **Digital Khata**;
-* instant repeat launches and an offline shell (offline amber banner → “Back online” when the network returns);
-* live data needs the internet — billing continues offline through the IndexedDB outbox and syncs when you reconnect.
-
-### ⚠️ About this link
-It is a temporary Cloudflare tunnel to this sandbox. It works for real testing today, but
-it **stops working when this workspace shuts down** — the installed icon will then only
-show the cached offline shell. Use option B for a permanent app.
+So skip straight to **section B**: it is a one-time ~5 minute step and gives you a URL
+that stays put.
 
 ---
 
 ## B. Install permanently (one-time, ~5 minutes)
 
-The app shell needs a public HTTPS address; the data already lives in Supabase.
+### The fastest path — one Render container (API + both apps on one HTTPS URL)
 
-1. **Publish the websites** (choose one):
-   * **GitHub Pages** — push the repo, Settings → Pages → Source *GitHub Actions*, add a
-     repository variable `VITE_API_BASE_URL=https://<api-host>/api/v1`. See
-     `.github/workflows/deploy-pages.yml`.
-   * **Netlify / Vercel** — import the repo; `netlify.toml` / `vercel.json` are ready.
-   * **Single container** — deploy `infrastructure/docker/Dockerfile.api`; that one URL
-     serves the hub, `/app/seller/`, `/app/customer/` **and** the API (no CORS setup).
-2. **Deploy the API** (unless you chose the single container): Render / Railway / Fly / VPS
-   using the same Dockerfile, with `DATABASE_URL`, `DIRECT_URL`, the three JWT/OTP secrets
-   and `CORS_ORIGINS=https://<your-site-origin>`.
-3. Open the new `https://…/app/seller/` on your phone → install exactly as in section A.
+`render.yaml` is committed at the repo root, and `infrastructure/docker/Dockerfile.api`
+now builds the API **and** both websites into one image.
 
-No rebuild needed to point an already-installed app at a different API: append
-`?api=https://<api-host>/api/v1` once — the choice is remembered on the device.
+1. Push this repository to GitHub (see `DEPLOYMENT_REPORT.md` §5 for the exact commands).
+2. Render Dashboard → **New → Blueprint** → pick the repo → **Apply**.
+3. In the service's **Environment** tab paste the secrets from `apps/api/.env`:
+   `DATABASE_URL`, `DIRECT_URL`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`,
+   `OTP_HMAC_SECRET` (and `CORS_ORIGINS=<your Render URL>` if you want it explicit).
+4. Wait for the build, then open:
+   * `https://<service>.onrender.com/app/seller/` → Shopkeeper app
+   * `https://<service>.onrender.com/app/customer/` → Customer app
+5. Install on the phone exactly as described in section C.
+
+### Alternative paths
+
+* **GitHub Pages + API elsewhere** — `.github/workflows/deploy-pages.yml` publishes the
+  static sites; you still need the API on Render/Railway/Fly and must set
+  `VITE_API_BASE_URL` + `CORS_ORIGINS`.
+* **Netlify / Vercel** — `netlify.toml` / `vercel.json` are configured the same way.
+* **LAN test without any account** — run it on your laptop and open it from the phone on
+  the same Wi-Fi:
+
+```bash
+docker compose up -d          # or: pnpm --filter @vyaparos/api start (after build:hosted)
+# on the phone: http://<laptop-LAN-IP>:4000/app/seller/
+```
+
+  This is fine for trying it out, but browsers only offer a *real install* (standalone
+  window, offline shell) over **HTTPS** — over plain http you get a plain home-screen
+  shortcut.
 
 ---
+
+## C. Install steps on the phone
+
+**Android — Chrome / Edge / Brave**
+1. Open `https://<your-url>/app/seller/` (or `/app/customer/`).
+2. Tap **⋮** → **Install app** (older Chrome: *Add to Home screen*).
+3. Confirm → the icon appears in the app drawer / home screen.
+
+**iPhone / iPad — Safari (must be Safari)**
+1. Open the same URL in **Safari**.
+2. Tap **Share** (square with ↑) → **Add to Home Screen** → **Add**.
+
+**Desktop (optional)** — Chrome/Edge: install icon in the address bar → **Install**.
+
+Login (owner): **`ram@himalayankirana.com.np`** / **`Vyapar@2083`**
+Cashier: `sita@himalayankirana.com.np` / `Vyapar@2083`
+
+What "installed" gives you: its own window with no browser bar, an app icon and splash,
+long-press shortcuts (POS Billing · Orders · Digital Khata), instant repeat launches, and
+an offline shell — billing keeps working offline through the IndexedDB outbox and syncs
+when the network returns.
 
 ## Troubleshooting
 

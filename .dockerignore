@@ -20,3 +20,7 @@ backups
 *.sqlite*
 coverage
 *.log
+# built web artifacts are produced inside the image
+apps/web/dist-customer
+apps/web/dist-seller
+apps/web/static-sites

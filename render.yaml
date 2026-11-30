@@ -1,0 +1,43 @@
+# Render Blueprint — one container serves the API *and* both websites.
+#   Render Dashboard → New → Blueprint → pick this repo → Apply
+#   Result: https://<service>.onrender.com/            (hub)
+#           https://<service>.onrender.com/app/seller/ (Shopkeeper app)
+#           https://<service>.onrender.com/app/customer/ (Customer app)
+# Both are installable PWAs over that HTTPS URL.
+services:
+  - type: web
+    name: vyaparos
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./infrastructure/docker/Dockerfile.api
+    dockerContext: .
+    healthCheckPath: /api/v1/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: HOST
+        value: 0.0.0.0
+      - key: TRUST_PROXY
+        value: "true"
+      - key: PAYMENT_MODE
+        value: sandbox
+      - key: IRD_CBMS_MODE
+        value: internal_export_only
+      - key: OTP_DELIVERY
+        value: console
+      # CORS is not needed (same origin) but keep an explicit allow-list:
+      - key: CORS_ORIGINS
+        sync: false
+      # --- secrets: set these in the Render dashboard (Environment) ---
+      - key: DATABASE_URL
+        sync: false
+      - key: DIRECT_URL
+        sync: false
+      - key: JWT_ACCESS_SECRET
+        sync: false
+      - key: JWT_REFRESH_SECRET
+        sync: false
+      - key: OTP_HMAC_SECRET
+        sync: false
